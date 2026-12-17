@@ -13,6 +13,8 @@ set "PATH=%tools%;%bin%\self-contained;%bin%;%PATH%"
 rustc %toolchain% --edition 2021 tools\dlltool.rs -o "%tools%\anvil-dlltool.exe"
 if errorlevel 1 exit /b 1
 set "RUSTFLAGS=-C dlltool=anvil-dlltool.exe -C linker=rust-lld -C linker-flavor=ld.lld -L "%sysroot%\lib\rustlib\%triple%\lib\self-contained""
+if "%USERPROFILE: =%"=="%USERPROFILE%" set "RUSTFLAGS=%RUSTFLAGS% --remap-path-prefix=%USERPROFILE%=build"
+if "%CD: =%"=="%CD%" set "RUSTFLAGS=%RUSTFLAGS% --remap-path-prefix=%CD%=anvil"
 if not defined CARGO_PROFILE_DEV_DEBUG set "CARGO_PROFILE_DEV_DEBUG=0"
 if "%~1"=="" (
     cargo %toolchain% build --locked

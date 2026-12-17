@@ -1,51 +1,68 @@
-# Anvil 0.2
+# Anvil 0.2.1
 
-A manager for Discord Stable, Canary Electron, and Canary Phoenix on Windows x64
+Anvil is an unofficial Windows x64 launcher for installed copies of Discord Stable, Canary Electron, and Canary Phoenix. It can also compare and copy selected local settings between clients.
 
-## Getting Started
+**[Download Anvil for Windows x64](https://github.com/AtlasSolutionsMC/Discord-Anvil/releases/download/v0.2.1/Anvil-0.2.1-windows-x64.zip)** · [Release notes and SHA-256](https://github.com/AtlasSolutionsMC/Discord-Anvil/releases/tag/v0.2.1)
 
-Open `anvil.exe` to open the Launcher, select a version from the cards, and press Launch to start it directly — or select "Canary default" to choose which client is launched by the Canary launcher on next start. The Refresh button rescans and keeps the current selection as long as the same files are still found
+## Getting started
 
-## Migrating Settings
+1. Download the Windows ZIP from **Releases** and extract it to a folder you can write to. The GitHub source archives contain source code only.
+2. Open `anvil.exe`. The Launcher opens immediately. No installer, administrator access, Python, Rust, or profile import is required.
+3. Choose an installed build and select **Launch**. If the list is empty, install [Discord](https://discord.com/download) or Discord Canary, then select **Refresh**. Anvil keeps your selection as long as that build is still installed.
 
-1. Close both Discord clients, including those in the system tray, to prevent overwrite
-2. Open Import settings, choose From and To, then press Compare
-3. Check Current destination values against New value and select only the entries you want. Press Import selected
+Anvil launches the local executable directly. It does not install Discord, grant Phoenix access, intercept traffic, or change Windows proxy settings. Discord determines which builds and features your account can use. Anvil is independent of Discord.
 
-Only values that exist and pass type checking on both sides are supported. A dash indicates a missing value or unsupported entry
+Choose **Canary default** to change which installed client the Canary launcher should open next time. Close Canary first. The change persists after you remove Anvil.
 
-- For every pair, window position, size, and maximized state are supported. Coordinates and sizes are rounded to integers
-- Between the two Electron clients, background color, audio subsystem, and hardware acceleration are supported when matching keys exist
-- Account data, cookies, tokens, and Chromium LevelDB are not migrated, and Discord binaries are not modified
+## Import settings
 
-When an existing file is overwritten, the full file is backed up as `originalname.timestamp-process.bak` in the same folder. To restore, close Discord and copy the backup back to its original name. **Keep the backup private**, because the original file may contain account data. Imports reformat the JSON
+1. Exit both Discord clients, including any system tray instances.
+2. Open **Import settings**, choose **From** and **To**, then select **Compare**.
+3. Review **Current destination** and **New value**. Check only the changes you want, then select **Import selected**.
 
-## CLI
+Only changed values with supported types on both sides are selectable. A dash means a setting is missing or unsupported. Run each client at least once to create its settings file.
+
+- All clients support window position, size, and maximized or minimized state when present. Numeric values are rounded to integers.
+- Between Electron clients, Anvil can also copy background color, audio subsystem, and hardware acceleration.
+- Imports reformat the destination JSON. Anvil does not transfer login credentials, cookies, tokens, or Chromium databases.
+
+Before overwriting an existing file, Anvil saves its full contents beside it as `originalname.timestamp-process.bak`. **Keep backups private.** They may contain account data. To restore one, close Discord and replace the original file with the backup, keeping the original filename.
+
+## Verify a download
+
+Download the ZIP and `SHA256SUMS.txt` from the same release. In PowerShell, run the following in your download folder and compare the ZIP hash with the matching line in the checksum file. The executable is unsigned.
 
 ```powershell
+Get-FileHash .\Anvil-0.2.1-windows-x64.zip -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+```
+
+## Command line
+
+```powershell
+.\anvil.exe --help
 .\anvil.exe scan
 .\anvil.exe status
-.\anvil.exe switch phoenix
-.\anvil.exe switch electron
 .\anvil.exe run --client stable
+.\anvil.exe switch electron
 .\anvil.exe prefs-diff --from stable --to phoenix
 .\anvil.exe prefs-import --from stable --to phoenix --key width,height
 ```
 
-The last command is an example only. After reviewing it, add `--apply` to write for real. The prefs-diff command defaults to phoenix to electron
+The import example previews changes. Add `--apply` only after closing Discord and reviewing the preview. The `switch` command writes the Canary default immediately.
 
-## Build
+## Build from source
 
-Install Rust stable for Windows GNU, then use the script that invokes the toolchain's linker directly
+Install Rust through rustup. In the project directory, run these commands in PowerShell.
 
 ```powershell
-rustup toolchain install stable-x86_64-pc-windows-gnu
-.\build.cmd
+rustup toolchain install stable-x86_64-pc-windows-gnu --component rustfmt --component clippy
+cargo +stable-x86_64-pc-windows-gnu fmt -- --check
 .\build.cmd test --locked
 .\build.cmd clippy --all-targets --locked -- -D warnings
 .\build.cmd build --release --locked
 ```
 
-Output files are located in `target\x86_64-pc-windows-gnu\debug` or `release`. If a full MinGW-w64 already exists in PATH, you can run `cargo +stable-x86_64-pc-windows-gnu build --locked` directly
+The executable is in `target\x86_64-pc-windows-gnu\release`. Maintainers can run `python tools/package.py` with Python 3.10+ after building to create the ZIP and checksums in `dist`. The packager includes only the executable, quick start, and dependency notices.
 
 [Architecture and limitations](docs/ARCHITECTURE.md)

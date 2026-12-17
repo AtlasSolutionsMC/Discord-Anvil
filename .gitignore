@@ -2,18 +2,11 @@
 /target/
 /anvil.exe
 
-# mitmproxy runtime artifacts — contain live tokens & user data
-tools/*.log
-tools/*.jsonl
-tools/body_*.txt
-tools/wsflag_*.txt
-tools/token.tmp
-tools/apex_*.json
-tools/meta_*.json
-tools/experiments.json
-tools/resps/
-tools/wsbin/
-tools/__pycache__/
+# Keep local diagnostic data out of source control.
+tools/*
+!tools/dlltool.rs
+!tools/package.py
+/dist/
 
 # OS / editor
 Thumbs.db

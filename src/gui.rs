@@ -2,7 +2,6 @@ use anvil::{
     discovery::{self, Inventory, Kind, KINDS},
     launch,
     patch::{Diff, Row},
-    spoof::{self, SpoofSource},
     state::{self, Distribution},
 };
 use eframe::egui::{self, pos2, vec2, Color32 as Color, RichText, Stroke, Ui};
@@ -78,9 +77,9 @@ fn logo(ui: &mut Ui) {
 // Official Discord logo (simple-icons, white glyph) tinted per channel.
 fn discord_mark(ui: &mut Ui, kind: Kind, tex: Option<&egui::TextureHandle>) {
     let accent = match kind {
-        Kind::StableElectron => Color::from_rgb(88, 101, 242),  // blurple
-        Kind::CanaryElectron => Color::from_rgb(245, 166, 35),  // canary gold
-        Kind::CanaryPhoenix => Color::from_rgb(240, 91, 91),    // phoenix red
+        Kind::StableElectron => Color::from_rgb(88, 101, 242), // blurple
+        Kind::CanaryElectron => Color::from_rgb(245, 166, 35), // canary gold
+        Kind::CanaryPhoenix => Color::from_rgb(240, 91, 91),   // phoenix red
     };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 86.), egui::Sense::hover());
     let p = ui.painter_at(r);
@@ -99,11 +98,10 @@ fn discord_mark(ui: &mut Ui, kind: Kind, tex: Option<&egui::TextureHandle>) {
 struct Anvil {
     prefs: bool,
     discord_tex: Option<egui::TextureHandle>,
-    spoof: Option<spoof::SpoofProfile>,
     inventory: Inventory,
     builds: [Option<PathBuf>; 3],
     active: Option<Distribution>,
-    children: Vec<(Kind, Child, Option<anvil::proxy::ProxyGuard>)>,
+    children: Vec<(Kind, Child)>,
     from: Kind,
     to: Kind,
     diff: Option<Diff>,
@@ -115,7 +113,6 @@ impl Default for Anvil {
         Self {
             prefs: false,
             discord_tex: None,
-            spoof: spoof::load(),
             inventory: Inventory::default(),
             builds: Default::default(),
             active: None,
@@ -256,14 +253,9 @@ impl Anvil {
                 true,
             ) {
                 if let Some(inst) = builds.iter().find(|i| Some(&i.exe) == selected.as_ref()) {
-                    let spawned = if kind == Kind::CanaryPhoenix {
-                        launch::spawn_gated(inst).map(|(c, g)| (c, Some(g)))
-                    } else {
-                        launch::spawn(inst).map(|c| (c, None))
-                    };
-                    match spawned {
-                        Ok((child, guard)) => {
-                            self.children.push((kind, child, guard));
+                    match launch::spawn(inst) {
+                        Ok(child) => {
+                            self.children.push((kind, child));
                             self.success(format!("Started {}", kind.label()));
                         }
                         Err(e) => self.failed(e),
@@ -287,7 +279,11 @@ impl Anvil {
         ui.heading("Your clients");
         small(
             ui,
-            "Choose a build to launch. The newest version is selected on first scan.",
+            if self.inventory.installs.is_empty() {
+                "No clients detected. Install Discord or Discord Canary, then select Refresh."
+            } else {
+                "Choose a build to launch. The newest version is selected on first scan."
+            },
         );
         ui.add_space(8.);
         ui.columns(3, |columns| {
@@ -309,8 +305,8 @@ impl Anvil {
                         (Distribution::Phoenix, "Phoenix"),
                         (Distribution::Electron, "Electron"),
                     ] {
-                        let active = self.active == Some(d);
                         let enabled = self.inventory.latest(d.kind()).is_some();
+                        let active = enabled && self.active == Some(d);
                         let text = if active {
                             format!("{label}  (set)")
                         } else {
@@ -331,53 +327,6 @@ impl Anvil {
                     }
                 });
             });
-        });
-    }
-
-    fn spoof_pick(&mut self, ui: &mut Ui) {
-        ui.vertical_centered(|ui| {
-            ui.add_space(48.);
-            ui.heading(RichText::new("Import client profile").size(26.));
-            ui.add_space(6.);
-            small(
-                ui,
-                "Choose which Electron Discord install Anvil should mirror.",
-            );
-            ui.add_space(28.);
-        });
-        ui.columns(2, |cols| {
-            cols[0].vertical_centered(|ui| self.spoof_card(ui, SpoofSource::Stable));
-            cols[1].vertical_centered(|ui| self.spoof_card(ui, SpoofSource::Canary));
-        });
-        if let Some((color, msg)) = &self.notice {
-            ui.add_space(16.);
-            ui.colored_label(*color, msg);
-        }
-    }
-
-    fn spoof_card(&mut self, ui: &mut Ui, source: SpoofSource) {
-        let version = self
-            .inventory
-            .latest(source.kind())
-            .map(|i| format!("v{}", i.version))
-            .unwrap_or_else(|| "not detected".into());
-        let found = self.inventory.latest(source.kind()).is_some();
-        panel().show(ui, |ui| {
-            ui.set_min_width(300.);
-            ui.set_min_height(180.);
-            ui.heading(source.label());
-            ui.add_space(8.);
-            small(ui, &version);
-            ui.add_space(16.);
-            if action(ui, "Import profile", 140., found, true) {
-                match spoof::import(source) {
-                    Ok(p) => {
-                        self.spoof = Some(p);
-                        self.success(format!("Imported {} profile", source.label()));
-                    }
-                    Err(e) => self.failed(e),
-                }
-            }
         });
     }
 
@@ -482,7 +431,7 @@ impl Anvil {
     fn draw(&mut self, ctx: &egui::Context) {
         let mut result = None;
         self.children
-            .retain_mut(|(kind, child, _guard)| match child.try_wait() {
+            .retain_mut(|(kind, child)| match child.try_wait() {
                 Ok(None) => true,
                 Ok(Some(status)) => {
                     result = Some((
@@ -505,10 +454,6 @@ impl Anvil {
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(BG).inner_margin(24))
             .show(ctx, |ui| {
-                if self.spoof.is_none() {
-                    self.spoof_pick(ui);
-                    return;
-                }
                 self.header(ui);
                 ui.add_space(8.);
                 ui.separator();
@@ -583,16 +528,12 @@ fn load_discord_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
         .to_rgba8();
     let size = [img.width() as usize, img.height() as usize];
     let ci = egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw());
-    Some(ctx.load_texture(
-        "discord-mark",
-        ci,
-        egui::TextureOptions::LINEAR,
-    ))
+    Some(ctx.load_texture("discord-mark", ci, egui::TextureOptions::LINEAR))
 }
 
 pub fn run() -> eframe::Result<()> {
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("Discord")
+        .with_title(concat!("Anvil ", env!("CARGO_PKG_VERSION")))
         .with_inner_size([960., 686.])
         .with_min_inner_size([800., 520.]);
     if let Some(icon) = load_discord_icon() {
@@ -607,8 +548,10 @@ pub fn run() -> eframe::Result<()> {
         options,
         Box::new(|cc| {
             style(&cc.egui_ctx);
-            let mut app = Anvil::default();
-            app.discord_tex = load_discord_texture(&cc.egui_ctx);
+            let mut app = Anvil {
+                discord_tex: load_discord_texture(&cc.egui_ctx),
+                ..Default::default()
+            };
             app.refresh();
             Ok(Box::new(app))
         }),

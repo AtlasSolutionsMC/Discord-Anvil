@@ -81,6 +81,9 @@ fn main() -> Result<()> {
             for install in &inventory.installs {
                 println!("{install}");
             }
+            if inventory.installs.is_empty() && inventory.warnings.is_empty() {
+                println!("No clients detected. Install Discord or Discord Canary and scan again.");
+            }
             if matches!(command, Commands::Status) {
                 println!("Canary default: {}", state::active_distribution()?.name());
             }
@@ -105,11 +108,7 @@ fn main() -> Result<()> {
             };
             let inventory = discovery::scan()?;
             let install = state::resolve(&inventory, kind)?;
-            if kind == Kind::CanaryPhoenix {
-                launch::run_gated(&install)?;
-            } else {
-                launch::run(&install)?;
-            }
+            launch::run(install)?;
         }
         Commands::PrefsDiff { from, to } => print_diff(&Diff::read(from, to)?),
         Commands::PrefsImport {

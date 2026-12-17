@@ -10,13 +10,6 @@ fn both_pages_fit_minimum_and_default_widths() {
             let mut app = Anvil {
                 prefs,
                 active: Some(Distribution::Phoenix),
-                spoof: Some(spoof::SpoofProfile {
-                    channel: "canary".into(),
-                    client_version: "1.0.1".into(),
-                    sentry_dist: "canary-win-x64".into(),
-                    source_exe: PathBuf::from("C:/x/DiscordCanary.exe"),
-                    imported_at_unix: 1,
-                }),
                 ..Default::default()
             };
             for (idx, kind) in KINDS.iter().copied().enumerate() {
@@ -55,4 +48,42 @@ fn both_pages_fit_minimum_and_default_widths() {
             assert!(found);
         }
     }
+}
+fn first_frame(app: &mut Anvil) -> Vec<String> {
+    let ctx = egui::Context::default();
+    style(&ctx);
+    let out = ctx.run(egui::RawInput::default(), |ctx| app.draw(ctx));
+    out.shapes
+        .iter()
+        .filter_map(|shape| match &shape.shape {
+            egui::Shape::Text(text) => Some(text.galley.text().to_owned()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn fresh_start_without_clients_explains_how_to_rescan() {
+    let labels = first_frame(&mut Anvil::default());
+    assert!(labels.iter().any(|s| s == "Refresh"));
+    assert!(labels.iter().any(|s| s.contains("No clients detected")));
+    assert_eq!(labels.iter().filter(|s| *s == "Not detected").count(), 3);
+    assert!(!labels.iter().any(|s| s.contains("(set)")));
+}
+
+#[test]
+fn phoenix_only_reaches_launcher_without_profile() {
+    let mut app = Anvil::default();
+    let exe = PathBuf::from("DiscordCanary.exe");
+    app.inventory.installs.push(DiscordInstall {
+        kind: Kind::CanaryPhoenix,
+        exe: exe.clone(),
+        version: "2.0.1".into(),
+    });
+    app.builds[2] = Some(exe);
+    let labels = first_frame(&mut app);
+    assert!(labels.iter().any(|s| s == "Launcher"));
+    assert!(labels.iter().any(|s| s == "v2.0.1"));
+    assert!(labels.iter().any(|s| s == "Launch"));
+    assert!(labels.iter().any(|s| s == "Import settings"));
 }

@@ -1,0 +1,65 @@
+name: Verify Windows download
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - name: Check the public ZIP and exercise local client operations
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Expected vMAJOR.MINOR.PATCH" }
+          $version = $tag.Substring(1)
+          $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/$tag"
+          $zip = "Anvil-$version-windows-x64.zip"
+          foreach ($file in @($zip, "SHA256SUMS.txt")) {
+            Invoke-WebRequest "$url/$file" -OutFile $file -MaximumRetryCount 3 -RetryIntervalSec 5
+          }
+          $sums = Get-Content SHA256SUMS.txt
+          function Confirm-Hash($file) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+            if ($sums -notcontains "$hash  $(Split-Path $file -Leaf)") { throw "Hash mismatch for $file" }
+          }
+          Confirm-Hash $zip
+          Expand-Archive $zip -DestinationPath "Portable Anvil"
+          Set-Location "Portable Anvil"
+          Confirm-Hash .\anvil.exe
+          if ((.\anvil.exe --version) -ne "anvil $version") { throw "Unexpected version" }
+          if ((.\anvil.exe scan) -notmatch 'No clients detected') { throw "Expected a clean runner" }
+
+          # Use only synthetic files on the disposable runner.
+          $stable = "$env:APPDATA\discord"
+          $canary = "$env:LOCALAPPDATA\DiscordCanary"
+          $prefs = "$env:LOCALAPPDATA\DiscordCanary-PhoenixData"
+          foreach ($dir in @($stable, $canary, $prefs)) {
+            New-Item -ItemType Directory -Path $dir | Out-Null
+          }
+          foreach ($build in @("phoenix-2.0.1", "app-1.0.2")) {
+            New-Item -ItemType Directory -Path "$canary\$build" | Out-Null
+            Copy-Item "$env:WINDIR\System32\whoami.exe" "$canary\$build\DiscordCanary.exe"
+          }
+          .\anvil.exe run --client phoenix | Out-Null
+          .\anvil.exe switch phoenix
+          .\anvil.exe switch electron
+          if (!(Test-Path "$canary\launcher_settings.toml.*.bak")) { throw "Missing Canary backup" }
+
+          '{"WINDOW_BOUNDS":{"width":1200}}' | Set-Content "$stable\settings.json"
+          $dest = "$prefs\device_prefs.json"
+          '{"desktop.window_state":{"width":900},"other":7}' | Set-Content $dest
+          $before = (Get-FileHash $dest).Hash
+          .\anvil.exe prefs-import --from stable --to phoenix --key width
+          if ((Get-FileHash $dest).Hash -ne $before) { throw "Preview wrote to disk" }
+          .\anvil.exe prefs-import --from stable --to phoenix --key width --apply
+          if ((Get-FileHash "$dest.*.bak").Hash -ne $before) { throw "Invalid backup" }
+          $result = Get-Content $dest -Raw | ConvertFrom-Json
+          if ($result.'desktop.window_state'.width -ne 1200 -or $result.other -ne 7) {
+            throw "Unexpected import result"
+          }

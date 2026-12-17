@@ -1,0 +1,26 @@
+ANVIL 0.2.1   |   WINDOWS x64
+
+Extract the ZIP and open anvil.exe. No installation or administrator
+access is required. This build is unsigned.
+
+Choose an installed Discord client and select Launch. If no clients
+appear, install Discord or Discord Canary, then select Refresh.
+Anvil only launches existing builds. Phoenix requires access from Discord.
+
+Canary default changes what opens the next time you use the Canary
+launcher. Close Canary before changing it.
+
+To copy settings, exit both clients, including system tray instances.
+Open Import settings, choose From and To, then select Compare.
+Review each change before selecting Import selected.
+
+Anvil backs up existing files beside the originals before overwriting
+them. Keep .bak files private. To restore one, exit Discord and copy
+the backup over the original file with its original name.
+
+Anvil does not intercept traffic or change Windows proxy settings.
+Deleting the extracted folder removes Anvil. Changes to Discord settings
+and local backups remain in their respective client folders.
+
+Independent project. Anvil is not affiliated with Discord.
+https://github.com/AtlasSolutionsMC/Discord-Anvil
