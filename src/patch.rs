@@ -264,9 +264,9 @@ mod tests {
     const PHOENIX: &str = r#"{"desktop.window_state":"{\"width\":950.5,\"height\":788,\"maximized\":true,\"display\":\"keep\"}","private":"unchanged"}"#;
     #[test]
     fn unicode_preview() {
-        let text = format!("{}🙂ไทย", "a".repeat(79));
+        let text = format!("{}🙂åé", "a".repeat(79));
         assert_eq!(preview(&text), format!("{}🙂…", "a".repeat(79)));
-        assert_eq!(preview(&"ก".repeat(80)), "ก".repeat(80));
+        assert_eq!(preview(&"é".repeat(80)), "é".repeat(80));
     }
     #[test]
     fn from_phoenix() -> Result<()> {

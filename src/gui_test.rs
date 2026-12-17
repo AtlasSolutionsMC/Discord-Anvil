@@ -10,6 +10,13 @@ fn both_pages_fit_minimum_and_default_widths() {
             let mut app = Anvil {
                 prefs,
                 active: Some(Distribution::Phoenix),
+                spoof: Some(spoof::SpoofProfile {
+                    channel: "canary".into(),
+                    client_version: "1.0.1".into(),
+                    sentry_dist: "canary-win-x64".into(),
+                    source_exe: PathBuf::from("C:/x/DiscordCanary.exe"),
+                    imported_at_unix: 1,
+                }),
                 ..Default::default()
             };
             for (idx, kind) in KINDS.iter().copied().enumerate() {

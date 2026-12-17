@@ -1,17 +1,17 @@
 # Anvil 0.2 — Windows x64
 
-| Client | ตำแหน่งโปรแกรมใน %LOCALAPPDATA% | ไฟล์ตั้งค่า |
+| Client | Program location under %LOCALAPPDATA% | Settings file |
 | --- | --- | --- |
 | Stable | Discord/app-<version>/Discord.exe | %APPDATA%/discord/settings.json |
 | Canary Electron | DiscordCanary/app-<version>/DiscordCanary.exe | %APPDATA%/discordcanary/settings.json |
 | Canary Phoenix | DiscordCanary/phoenix-<version>/DiscordCanary.exe | %LOCALAPPDATA%/DiscordCanary-PhoenixData/device_prefs.json |
 
-- discovery สแกนไฟล์จริง เรียงเลขเวอร์ชันทีละส่วนจากมากไปน้อย ข้ามชื่อโฟลเดอร์ที่มี suffix และรายงานโฟลเดอร์ที่เข้าถึงไม่ได้
-- state ใช้ toml_edit อ่านและเขียน distribution ระดับบนสุดใน DiscordCanary/launcher_settings.toml ค่าที่อนุญาตคือ phoenix และ electron ถ้าไม่มีไฟล์หรือคีย์จะถือว่าเป็น electron หากรูปแบบไม่ถูกต้องจะแจ้งข้อผิดพลาด
-- launch เปิด exe โดยตรง CLI รอ exit code ส่วน GUI ตรวจสถานะ child process เป็นระยะ การส่งต่อไปยังโปรเซส Discord ที่เปิดอยู่แล้วอาจทำให้โปรเซสแรกจบเร็ว
-- patch แปลง WINDOW_BOUNDS และ IS_MAXIMIZED ของ Electron ให้ตรงกับ desktop.window_state ของ Phoenix ซึ่งอาจเป็น JSON ซ้อนใน string โดยรักษาฟิลด์อื่นใน object เดิม คีย์เฉพาะ Electron ที่รองรับคือ BACKGROUND_COLOR, audioSubsystem และ enableHardwareAcceleration
-- storage เขียนไฟล์ชั่วคราวในโฟลเดอร์เดียวกัน ตรวจข้อมูลเทียบกับตอนเปิด สำรองข้อมูลก่อนแทนที่ไฟล์เดิม และใช้ hard link หากยังไม่มีไฟล์ เหมาะกับ NTFS การตรวจไม่ใช่การล็อก Discord จึงควรปิดโปรแกรมขณะบันทึก
-- gui ใช้ eframe/egui ส่วน CLI ใช้ clap ทั้งสองเรียก library เดียวกัน
-- tools/dlltool.rs เป็นตัวช่วยสำหรับ build.cmd บน Windows x64 ใช้ rust-lld สร้าง import library จาก .def จึงไม่ต้องกำหนดพาธ gcc ของผู้ใช้รายใดรายหนึ่งในโปรเจกต์
+- discovery scans real files, sorts version numbers part by part from highest to lowest, skips folders with suffixes, and reports folders that cannot be accessed
+- state uses toml_edit to read and write the top-level distribution key in DiscordCanary/launcher_settings.toml. Allowed values are phoenix and electron. A missing file or key is treated as electron. A malformed format is reported as an error
+- launch starts the exe directly. The CLI waits for the exit code; the GUI polls the child process state periodically. Handoff to an already-running Discord process may cause the first process to exit quickly
+- patch converts Electron's WINDOW_BOUNDS and IS_MAXIMIZED to match Phoenix's desktop.window_state, which may be JSON nested inside a string, while preserving other fields in the original object. Supported Electron-specific keys are BACKGROUND_COLOR, audioSubsystem, and enableHardwareAcceleration
+- storage writes a temporary file in the same folder, compares data against what was opened, backs up the existing data before replacing the file, and uses a hard link if no file exists yet. Suitable for NTFS. The check is not a Discord lock, so the program should be closed while saving
+- gui uses eframe/egui; the CLI uses clap. Both call the same library
+- tools/dlltool.rs is a build helper for build.cmd on Windows x64. It uses rust-lld to create an import library from a .def file, so the project does not need to specify any particular user's gcc path
 
-ตำแหน่งและรูปแบบข้อมูลเป็นรายละเอียดภายใน Discord ซึ่งอาจเปลี่ยนได้ในแต่ละรุ่น การเปรียบเทียบใช้เฉพาะ JSON ที่รู้จัก ไม่อ่านบัญชีจากฐานข้อมูลของ Chromium และไม่เปิดใช้การตั้งค่าที่ไม่มีในปลายทาง
+Paths and data formats are Discord-internal details and may change between versions. Comparison only applies to known JSON; it does not read account data from Chromium databases and does not enable settings that are absent on the destination

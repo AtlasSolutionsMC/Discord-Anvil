@@ -1,24 +1,24 @@
 # Anvil 0.2
 
-โปรแกรมจัดการ Discord Stable, Canary Electron และ Canary Phoenix สำหรับ Windows x64
+A manager for Discord Stable, Canary Electron, and Canary Phoenix on Windows x64
 
-## เริ่มใช้
+## Getting Started
 
-เปิด `anvil.exe` เพื่อเข้า Launcher เลือกเวอร์ชันจากการ์ด กด Launch เพื่อเปิดโดยตรง หรือเลือก Canary default เพื่อกำหนดตัวที่เปิดจาก launcher ของ Canary ในครั้งถัดไป ปุ่ม Refresh สแกนใหม่และรักษาตัวเลือกเดิมตราบใดที่ยังพบไฟล์เดิม
+Open `anvil.exe` to open the Launcher, select a version from the cards, and press Launch to start it directly — or select "Canary default" to choose which client is launched by the Canary launcher on next start. The Refresh button rescans and keeps the current selection as long as the same files are still found
 
-## ย้ายการตั้งค่า
+## Migrating Settings
 
-1. ปิด Discord ทั้งสองตัว รวมถึงใน system tray เพื่อป้องกันการเขียนทับ
-2. เปิด Import settings เลือก From และ To แล้วกด Compare
-3. ตรวจค่า Current destination กับ New value แล้วเลือกเฉพาะรายการที่ต้องการ กด Import selected
+1. Close both Discord clients, including those in the system tray, to prevent overwrite
+2. Open Import settings, choose From and To, then press Compare
+3. Check Current destination values against New value and select only the entries you want. Press Import selected
 
-รองรับเฉพาะค่าที่มีอยู่และผ่านการตรวจชนิดทั้งสองฝั่ง เครื่องหมายขีดหมายถึงไม่มีค่าหรือไม่รองรับ
+Only values that exist and pass type checking on both sides are supported. A dash indicates a missing value or unsupported entry
 
-- ทุกคู่รองรับตำแหน่ง ขนาดหน้าต่าง และสถานะขยายเต็มหน้าต่าง พิกัดและขนาดปัดเป็นจำนวนเต็ม
-- ระหว่าง Electron สองตัวรองรับสีพื้นหลัง รูปแบบเสียง และ hardware acceleration เมื่อมีคีย์ตรงกัน
-- ไม่โอนข้อมูลบัญชี คุกกี้ โทเคน หรือ Chromium LevelDB และไม่แก้ไบนารี Discord
+- For every pair, window position, size, and maximized state are supported. Coordinates and sizes are rounded to integers
+- Between the two Electron clients, background color, audio subsystem, and hardware acceleration are supported when matching keys exist
+- Account data, cookies, tokens, and Chromium LevelDB are not migrated, and Discord binaries are not modified
 
-เมื่อเขียนทับไฟล์เดิมจะสำรองไฟล์เต็มเป็น `ชื่อเดิม.เวลา-process.bak` ในโฟลเดอร์เดียวกัน หากต้องการคืนค่าให้ปิด Discord และคัดลอกไฟล์สำรองกลับเป็นชื่อเดิม **เก็บไฟล์สำรองไว้เป็นส่วนตัว** เพราะไฟล์เดิมอาจมีข้อมูลบัญชีอยู่ด้วย การนำเข้าจะจัดรูปแบบ JSON ใหม่
+When an existing file is overwritten, the full file is backed up as `originalname.timestamp-process.bak` in the same folder. To restore, close Discord and copy the backup back to its original name. **Keep the backup private**, because the original file may contain account data. Imports reformat the JSON
 
 ## CLI
 
@@ -32,11 +32,11 @@
 .\anvil.exe prefs-import --from stable --to phoenix --key width,height
 ```
 
-คำสั่งสุดท้ายแสดงตัวอย่างเท่านั้น เมื่อตรวจแล้วเพิ่ม `--apply` เพื่อเขียนจริง คำสั่ง prefs-diff มีค่าเริ่มต้นเป็น phoenix ไป electron
+The last command is an example only. After reviewing it, add `--apply` to write for real. The prefs-diff command defaults to phoenix to electron
 
 ## Build
 
-ติดตั้ง Rust stable สำหรับ Windows GNU แล้วใช้สคริปต์ที่เรียก linker จาก toolchain โดยตรง
+Install Rust stable for Windows GNU, then use the script that invokes the toolchain's linker directly
 
 ```powershell
 rustup toolchain install stable-x86_64-pc-windows-gnu
@@ -46,6 +46,6 @@ rustup toolchain install stable-x86_64-pc-windows-gnu
 .\build.cmd build --release --locked
 ```
 
-ไฟล์ผลลัพธ์อยู่ใน `target\x86_64-pc-windows-gnu\debug` หรือ `release` หากมี MinGW-w64 แบบเต็มใน PATH อยู่แล้ว สามารถใช้ `cargo +stable-x86_64-pc-windows-gnu build --locked` ได้โดยตรง
+Output files are located in `target\x86_64-pc-windows-gnu\debug` or `release`. If a full MinGW-w64 already exists in PATH, you can run `cargo +stable-x86_64-pc-windows-gnu build --locked` directly
 
-[โครงสร้างและข้อจำกัด](docs/ARCHITECTURE.md)
+[Architecture and limitations](docs/ARCHITECTURE.md)

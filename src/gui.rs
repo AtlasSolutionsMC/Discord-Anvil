@@ -345,9 +345,9 @@ impl Anvil {
             );
             ui.add_space(28.);
         });
-        ui.horizontal(|ui| {
-            ui.vertical_centered(|ui| self.spoof_card(ui, SpoofSource::Stable));
-            ui.vertical_centered(|ui| self.spoof_card(ui, SpoofSource::Canary));
+        ui.columns(2, |cols| {
+            cols[0].vertical_centered(|ui| self.spoof_card(ui, SpoofSource::Stable));
+            cols[1].vertical_centered(|ui| self.spoof_card(ui, SpoofSource::Canary));
         });
         if let Some((color, msg)) = &self.notice {
             ui.add_space(16.);
