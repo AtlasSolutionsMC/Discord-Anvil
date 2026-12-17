@@ -108,7 +108,11 @@ fn main() -> Result<()> {
             };
             let inventory = discovery::scan()?;
             let install = state::resolve(&inventory, kind)?;
-            launch::run(install)?;
+            if kind == Kind::CanaryPhoenix {
+                launch::run_gated(&install)?;
+            } else {
+                launch::run(&install)?;
+            }
         }
         Commands::PrefsDiff { from, to } => print_diff(&Diff::read(from, to)?),
         Commands::PrefsImport {

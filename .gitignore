@@ -6,6 +6,7 @@
 tools/*
 !tools/dlltool.rs
 !tools/package.py
+!tools/mitm_phoenix.py
 /dist/
 
 # OS / editor

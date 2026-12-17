@@ -7,12 +7,26 @@ Anvil is an unofficial Windows x64 launcher for installed copies of Discord Stab
 ## Getting started
 
 1. Download the Windows ZIP from **Releases** and extract it to a folder you can write to. The GitHub source archives contain source code only.
-2. Open `anvil.exe`. The Launcher opens immediately. No installer, administrator access, Python, Rust, or profile import is required.
+2. Open `anvil.exe`. The Launcher opens immediately. No installer, administrator access, or Rust toolchain is required. On first launch you pick which Electron Discord install to mirror.
 3. Choose an installed build and select **Launch**. If the list is empty, install [Discord](https://discord.com/download) or Discord Canary, then select **Refresh**. Anvil keeps your selection as long as that build is still installed.
 
-Anvil launches the local executable directly. It does not install Discord, grant Phoenix access, intercept traffic, or change Windows proxy settings. Discord determines which builds and features your account can use. Anvil is independent of Discord.
+Anvil launches the local executable directly. It does not install Discord or grant Phoenix access by itself — Discord determines which builds and features your account can use. Anvil is independent of Discord.
 
 Choose **Canary default** to change which installed client the Canary launcher should open next time. Close Canary first. The change persists after you remove Anvil.
+
+## Import client profile
+
+On first launch Anvil asks you to pick an Electron install (Discord Stable or Discord Canary) whose client identity it should mirror. The imported profile is stored in your user config and reused on later launches.
+
+## Phoenix access gate bypass
+
+Launching **Canary Phoenix** through Anvil automatically:
+
+1. Starts a local `mitmdump` proxy on `127.0.0.1:8080` (requires `pip install mitmproxy zstandard` once, plus the mitmproxy CA certificate installed in the Windows Root store).
+2. Rewrites the gateway READY payload so Phoenix sees the experiment assignments it needs (see [docs/PHOENIX_GATE_BYPASS.md](docs/PHOENIX_GATE_BYPASS.md)).
+3. Points the Windows system proxy at the local proxy while Phoenix runs and restores your previous proxy settings when it exits.
+
+If `mitmdump` is already listening on port 8080 Anvil reuses it. You can override the binary and addon paths with `ANVIL_MITMDUMP` and `ANVIL_MITM_SCRIPT`.
 
 ## Import settings
 
