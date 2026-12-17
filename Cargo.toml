@@ -1,0 +1,19 @@
+[package]
+name = "anvil"
+version = "0.2.0"
+edition = "2021"
+description = "Discord client patcher/launcher — unify and switch between Discord stable, Canary (Electron) and Phoenix (Rust) installs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+dirs = "6"
+eframe = "0.32"
+image = "0.25"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+toml_edit = "0.22"
+
+[profile.release]
+lto = true
+codegen-units = 1
