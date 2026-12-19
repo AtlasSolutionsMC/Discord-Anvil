@@ -63,6 +63,26 @@ fn desktop_shortcut(exe: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Trust the mitmproxy CA in the CurrentUser root store so Discord accepts
+/// the intercepted TLS connections. No admin rights needed.
+fn trust_mitm_ca() -> Result<()> {
+    let home = std::env::var("USERPROFILE").unwrap_or_default();
+    let cer = PathBuf::from(&home).join(".mitmproxy").join("mitmproxy-ca-cert.cer");
+    if !cer.exists() {
+        return Ok(());
+    }
+    let status = Command::new("certutil")
+        .args(["-user", "-addstore", "-f", "Root"])
+        .arg(&cer)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()?;
+    if !status.success() {
+        eprintln!("Warning: could not trust mitmproxy CA certificate");
+    }
+    Ok(())
+}
+
 fn wslog_flipped(path: &Path, offset: u64) -> Result<bool> {
     let meta = match fs::metadata(path) {
         Ok(m) => m,
@@ -108,6 +128,7 @@ pub fn run() -> Result<()> {
 
     println!("Starting local proxy...");
     let guard = proxy::enable()?;
+    trust_mitm_ca()?;
 
     println!("Launching Discord...");
     let child = launch::spawn(&install)?;

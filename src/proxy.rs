@@ -68,6 +68,17 @@ fn find_mitmdump() -> Option<PathBuf> {
             return Some(p);
         }
     }
+    // exe-adjacent bundled binary (shipped inside DiscordAnvil-Setup)
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            for name in ["mitmdump-bin.exe", "mitmdump.exe"] {
+                let p = dir.join(name);
+                if p.exists() {
+                    return Some(p);
+                }
+            }
+        }
+    }
     // `where` covers PATH installs
     if let Ok(out) = Command::new("where").arg("mitmdump").output() {
         if out.status.success() {
