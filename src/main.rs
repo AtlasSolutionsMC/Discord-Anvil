@@ -22,6 +22,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Open the launcher GUI
+    Gui,
     /// List installed versions
     Scan,
     /// Show installs and the Canary default
@@ -69,10 +71,13 @@ fn print_diff(diff: &Diff) {
 
 fn main() -> Result<()> {
     if std::env::args_os().len() == 1 {
-        return gui::run().map_err(|e| anyhow::anyhow!("GUI error: {e}"));
+        return anvil::boot::run();
     }
     let command = Cli::parse().command;
     match command {
+        Commands::Gui => {
+            return gui::run().map_err(|e| anyhow::anyhow!("GUI error: {e}"));
+        }
         Commands::Scan | Commands::Status => {
             let inventory = discovery::scan()?;
             for warning in &inventory.warnings {

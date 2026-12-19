@@ -1,3 +1,4 @@
+pub mod boot;
 pub mod discovery;
 pub mod launch;
 pub mod patch;
